@@ -1,5 +1,5 @@
 // نقطة البيع
-const LAB={name:'Mix Beauty',btn:'btn full',alt:'btn lt',warn:'neg',setup:'https://github.com/alphaeg1/beauty-mix/releases/latest/download/BeautyMix-Setup.exe'};
+const LAB={name:'Mix Beauty',btn:'btn full',alt:'btn lt',warn:'neg'};
 let tab='sell',B=ls.get('bill',{}),q='',fc=-1,disc='',ph='',sq='',flt='all';
 const TB={sell:'بيع',inv:'الفواتير',ord:'الطلبات',stk:'المخزون',lab:'الباركود',shf:'الوردية',prn:'الإعدادات'};
 const lines=()=>Object.entries(B).map(([i,n])=>({p:prod(i),n})).filter(x=>x.p),gross=()=>lines().reduce((a,x)=>a+x.p.p*x.n,0),due=()=>Math.max(0,gross()-int(disc)),keep=()=>{ls.set('bill',B);if(tab==='sell')bill()},live=()=>products().filter(p=>p.ok&&qty(p)>0&&p.code!=='—');

@@ -1,10 +1,16 @@
 {
-"v": 25,
+"v": 26,
 "shell": 2,
+"setup": {
+"shell": 4,
+"url": "https://raw.githubusercontent.com/alphaeg1/beauty-mix/989c426449ba68295f62c17dcaaa30d0af81b2e2/BeautyMix-Setup.exe",
+"sha": "c6f12ca2396910f3c43cf2e5a67fd23dde5618f9a1e5176fc40e72ca66e3c172",
+"size": 97614422
+},
 "files": {
 "base.css": "7fdcf7baa7ca06b37d868376a2fed2e9a49436d7788e58b80cf87601018212f7",
 "config.js": "c0870dfc066d1a4d0e43cdabe29afdf9d81026e715a8369580e587d580b9c7a2",
-"core.js": "7f83ee0508b233aa20025df2a010191772d75e824debcbdcb65425e4151e6124",
+"core.js": "a563dfd815da9e1851c693247e9682093fdfade8dd9250aa3bf1f97fd3e47d1f",
 "demo.js": "ec226f9f51c3bb26a1505023fd942ede264edd2efce6588ff215b40842eec234",
 "fonts/rubik-ar.woff2": "f5052e4870bf211fc22df5b85e791a292a77b9baef8cef1dc5a8e62a783ea1e0",
 "fonts/rubik-la.woff2": "691cd1d9b4c0cdf31a1dcf04259c86f92c85e69f6622abab7964d81e36890691",
@@ -12,11 +18,11 @@
 "icons/pos-mb-180.png": "4e8b00f24a9a7269d053247417ab426e5a873ce5ae64dcf0516fef5f65983c06",
 "icons/pos-mb-192.png": "252a1b7d648804ae28adeb3650d503b1c63ff1193213a5213d65ec573610eeb3",
 "icons/pos-mb-512.png": "0031b193705deaac1c5fb16795d749ff91bf4ddc62e91e6441c77071103a7a94",
-"label.js": "ac4505cac3ad2e6a64b21ec0dce330c545015578ea07b4e82ecd4bc8e8bcd4e5",
+"label.js": "cdae0acc4d190c835b44552c24f151abb32bb345acf021296db59684fc0a8697",
 "pos/app.webmanifest": "9bf5faaa12cc84272d75702391c26ffaf4139e7e9b73a43a1d35ab9e2446b9b2",
 "pos/index.html": "e1363c146a064607f1fac3a19a4589f6c3c96aa132703d338d580caa4fd5dbd1",
 "pos/pos.css": "7360e355971f8d06c018f699039ab71ef459f9f303304aa8dc543bf2684eb8e4",
-"pos/pos.js": "da7a85a60aad28b1e1a95656eb4ce09fe0517218914e2149d402ab7113c27cfa",
+"pos/pos.js": "b46f6b5ae4b848ac1c4bc30c997221f42ca4bbfa2a5917a5a2e0721dbb3e8f89",
 "print.js": "87c66ebf9a120a729938c77ca922143c6a9ad1950a103fdaddd1532ab388e156"
 }
 }

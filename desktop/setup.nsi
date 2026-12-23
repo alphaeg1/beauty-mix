@@ -36,6 +36,8 @@ Section
   WriteRegStr HKCU "${K}" DisplayIcon "$INSTDIR\BeautyMix.exe"
   WriteRegStr HKCU "${K}" DisplayVersion "1.0.0"
   WriteRegStr HKCU "${K}" UninstallString '"$INSTDIR\Uninstall.exe"'
+  IfSilent 0 +2
+  Exec '"$INSTDIR\BeautyMix.exe"'
 SectionEnd
 Section Uninstall
   nsExec::Exec 'taskkill /F /IM BeautyMix.exe'
