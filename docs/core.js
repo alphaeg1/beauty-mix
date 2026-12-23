@@ -12,7 +12,7 @@ const cd=p=>p.hc||p.code;
 const PAY=['كاش','فيزا','إنستاباي','اتصالات كاش'],ST=['جديد','يُجهَّز','خرج للتوصيل','تم التسليم'],stName=o=>o.st<0?'ملغي':o.st===2&&!o.ship?'جاهز للاستلام':ST[o.st];
 const ls={get:(k,d=null)=>{try{return JSON.parse(localStorage.getItem('bm-'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('bm-'+k,JSON.stringify(v))}catch{}},del:k=>{try{localStorage.removeItem('bm-'+k)}catch{}}};
 const nm=p=>[p.br,p.n,p.sh].filter(Boolean).join(' ')||CATS[p.c]||'منتج',ym=()=>new Date().toLocaleDateString('en-CA').slice(0,7),expd=p=>!!p.ex&&p.ex<ym(),soon=p=>{if(!p.ex)return false;const d=new Date();d.setMonth(d.getMonth()+3,1);return p.ex<=d.toLocaleDateString('en-CA').slice(0,7)};
-const VER=23,verS=(VER/10).toFixed(1); // رقم النسخة: زوّده مع كل تحديث
+const VER=24,verS=(VER/10).toFixed(1); // رقم النسخة: زوّده مع كل تحديث
 const DESK=window.bmDesk||null;
 const API=()=>ls.get('api')||(window.BM||{}).api||(location.hostname.endsWith('.workers.dev')?location.origin:'');
 const pic=(p,z='s')=>p.img&&p.img[0]!=='@'?`<img src="${DEMO?demoImg(p.img):`${API()}/i/${esc(p.img)}.${z}`}" alt="" loading="lazy" decoding="async">`:p.blob?`<img src="${p.blob}" alt="">`:'';
