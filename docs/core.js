@@ -6,7 +6,7 @@ const uid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(
 const norm=s=>String(s??'').trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const int=(s,d=0)=>{const n=parseInt(norm(s).replace(/[^0-9]/g,''),10);return Number.isFinite(n)?n:d};
 const CATS=['الشفاه','العيون','الوجه','عناية بالبشرة','عناية بالشعر','عطور وجسم','الأظافر','أدوات'],ONE=CATS;
-const PAY=['كاش','فيزا','إنستاباي'],ST=['جديد','يُجهَّز','خرج للتوصيل','تم التسليم'],stName=o=>o.st<0?'ملغي':o.st===2&&!o.ship?'جاهز للاستلام':ST[o.st];
+const PAY=['كاش','فيزا','إنستاباي','اتصالات كاش'],ST=['جديد','يُجهَّز','خرج للتوصيل','تم التسليم'],stName=o=>o.st<0?'ملغي':o.st===2&&!o.ship?'جاهز للاستلام':ST[o.st];
 const ls={get:(k,d=null)=>{try{return JSON.parse(localStorage.getItem('bm-'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('bm-'+k,JSON.stringify(v))}catch{}},del:k=>{try{localStorage.removeItem('bm-'+k)}catch{}}};
 const nm=p=>[p.br,p.n,p.sh].filter(Boolean).join(' ')||CATS[p.c]||'منتج',ym=()=>new Date().toLocaleDateString('en-CA').slice(0,7),expd=p=>!!p.ex&&p.ex<ym(),soon=p=>{if(!p.ex)return false;const d=new Date();d.setMonth(d.getMonth()+3,1);return p.ex<=d.toLocaleDateString('en-CA').slice(0,7)};
 const DESK=window.bmDesk||null;
@@ -43,7 +43,8 @@ let busy=null,again=0,since=0;
 // لو الرفع واقف من زمان أو التطبيق كان في الخلفية: الغي القديم وابدأ من جديد. كل عملية ليها رقم، فمش هتتسجل مرتين
 const wake=()=>{flying.forEach(c=>c.abort());setTimeout(tick,400)};
 let hid=0;
-const tick=()=>{if(busy){if(Date.now()-since>90000)flying.forEach(c=>c.abort());again=1;return busy}since=Date.now();return busy=(async()=>{const t0=D.on;let ch=0;try{if(!D.me||!ls.get('tok'))return;
+const tick=()=>{if(busy){if(Date.now()-since>90000)flying.forEach(c=>c.abort());again=1;return busy}since=Date.now();return busy=(async()=>{await null; // لازم: من غيرها الخروج المبكر بيسيب busy مقفولة للأبد والرفع يقف
+ const t0=D.on;let ch=0;try{if(!D.me||!ls.get('tok'))return;
   const done=[];
   while(1){const w=D.q.filter(x=>!done.includes(x));if(!w.length)break;let b=[];
    if(w[0].pic&&!w[0].o.f.img){const x=w[0];const r=await call(`img?id=${x.o.id}&n=${x.pic.s.length}`,x.pic.s+x.pic.l,{ms:75000,raw:1});x.o.f.img=r.img;for(const y of D.q)if(y.o.f?.img==='@'+x.o.id){y.o.f.img=r.img;await tx('q','readwrite',s=>{const{blob,...z}=y;s.put(z)})}await tx('q','readwrite',s=>{const{blob,...y}=x;s.put(y)});b=[x]}
