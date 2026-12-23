@@ -1,2 +1,2 @@
-// رابط سيرفر Cloudflare. فاضي = وضع التجربة ببيانات وهمية
-window.BM = { api: '' };
+// رابط السيرفر. لو فاضي التطبيقات بتشتغل في وضع تجربة
+window.BM = { api: 'https://beauty-mix.mohamedalphaeg.workers.dev' };
