@@ -8,7 +8,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 let win;
 const U = require('./update.js')({ app, net });
 function open() {
-  win = new BrowserWindow({ width: 1280, height: 800, minWidth: 900, minHeight: 600, show: false, title: 'beauty mix', backgroundColor: '#ffffff', icon: path.join(__dirname, 'icon.ico'), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+  win = new BrowserWindow({ width: 1280, height: 800, minWidth: 900, minHeight: 600, show: false, title: 'Mix Beauty', backgroundColor: '#ffffff', icon: path.join(__dirname, 'icon.ico'), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
   win.once('ready-to-show', () => { win.maximize(); win.show() });
   win.on('page-title-updated', e => e.preventDefault());
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' } });
