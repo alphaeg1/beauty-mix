@@ -10,6 +10,7 @@ body{background:var(--p1)}.ah{display:flex;align-items:center;gap:12px;padding:c
 
 [data-m=dark] body{background:#140a10}
 .bcr{display:flex;gap:8px}.bcr input{flex:1}.cam{flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;border-radius:26px;background:var(--pd);color:#fff;font-weight:600}.cam svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.vr button{flex:none;font-weight:600;font-size:15px;padding:0 8px}.vr .e1{color:var(--pd)}.vr .e2{color:var(--rd)}
 #did .vr{background:var(--bg);border:0;border-radius:18px;margin:0 0 8px;padding:10px 16px}#tw:empty{display:none}#tw .alert{border-radius:14px;margin:0}
 #camv{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:grid;align-content:end;justify-items:center;gap:14px;padding:0 24px calc(34px + env(safe-area-inset-bottom))}#camv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#camv i{position:absolute;top:50%;left:12%;right:12%;height:3px;border-radius:2px;background:var(--pd);box-shadow:0 0 0 1px #fff8}#camv p,#camv button{position:relative;background:#000a;border-radius:24px;padding:10px 20px}#camv button{min-width:150px;font-weight:600;color:#fff}
 
