@@ -5,4 +5,7 @@ v=int(re.search(r'const VER=(\d+)',(D/'core.js').read_text()).group(1))
 f=sorted([*(D/'pos').glob('*'),*(D/'fonts').glob('*'),*(D/'icons').glob('pos-*'),D/'base.css',D/'demo.js',D/'print.js',D/'core.js',D/'label.js',D/'config.js'])
 (D/'app.json').write_text(json.dumps({'v':v,'shell':2,'setup':json.loads((D.parent/'desktop'/'setup.json').read_text()),'files':{str(x.relative_to(D)):hashlib.sha256(x.read_bytes()).hexdigest() for x in f}},indent=0))
 s=(D/'sw.js').read_text();(D/'sw.js').write_text(re.sub(r"const V='bm-[^']+'",f"const V='bm-v{v}'",s))
+# رقم النسخة على الملفات، عشان المتصفح ما يفتحش نسخة قديمة. نقطة البيع لأ، لأن برنامج الكمبيوتر بيحدّثها بطريقته
+for n in('index.html','add/index.html','owner/index.html'):
+    p=D/n;p.write_text(re.sub(r'((?:src|href)="[\w./-]+\.(?:js|css))(?:\?v=\d+)?"',lambda m:f'{m[1]}?v={v}"',p.read_text()))
 print('release',v)
