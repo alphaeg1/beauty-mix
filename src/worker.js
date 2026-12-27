@@ -74,7 +74,7 @@ const isGuard = e => /constraint failed: (guard|x)/i.test(e.message + (e.cause?.
 
 // الصف العام للعميل: من غير تكلفة ومن غير العدد الحقيقي فوق 9
 const NM = `trim(br||' '||n||' '||sh)`;
-const LIVE = `ok=1 AND del=0 AND (ex='' OR ex>=strftime('%Y-%m','now'))`; // المنتج المنتهي بيختفي من الموقع لوحده
+const LIVE = `ok=1 AND del=0 AND p>0 AND (ex='' OR ex>=strftime('%Y-%m','now'))`; // المنتج المنتهي بيختفي من الموقع لوحده
 const PUB = `json_array(id,code,n,c,p,CASE WHEN ${LIVE} THEN max(0,min(q,9)) ELSE 0 END,img,br,sh,hx,g,ex)`;
 async function cat(env, since) {
   const db = env.DB, q = () => db.batch([
@@ -153,9 +153,11 @@ async function op(env, u, o) {
     st = [bump(db), P(`INSERT INTO exp VALUES(?,?,?,?,?,?,${V})`, id, ts, day, str(o.t, 80), a, u.name), P('INSERT INTO daily VALUES(?,0,0,0,?) ON CONFLICT(day) DO UPDATE SET e=e+excluded.e', day, a)] }
   else if (o.k === 'adj') { need(u, 'owner', 'stock'); const dq = int(o.dq, -99999, 99999); st = [bump(db), P(`UPDATE prods SET q=q+?,v=${V} WHERE id=?`, dq, okId(o.pid)), P('INSERT INTO moves(pid,dq,why,u,ts) VALUES(?,?,?,?,?)', o.pid, dq, str(o.why, 60), u.name, Date.now())] }
   else if (o.k === 'prod') { need(u, 'owner', 'stock'); const pid = okId(o.pid), f = o.f || {}, img = f.img == null ? null : (/^\d+-[\w-]{6,60}$/.test(f.img) ? f.img : ''), old = await P('SELECT img FROM prods WHERE id=?', pid).first();
-    if (!old) st = [bump(db), P('UPDATE seq SET code=code+1'), P(`INSERT INTO prods(id,code,n,c,p,cost,q,img,ok,del,v,ts,br,bc,sh,hx,g,ex) VALUES(?,(SELECT code FROM seq),?,?,?,?,?,?,1,0,${V},?,?,?,?,?,?,?)`, pid, str(f.n, 80), int(f.c || 0, 0, 99), int(f.p, 1), int(f.cost || 0), int(f.q || 0, 0, 99999), img || '', Date.now(), ...XF.map(k => fx(k, f[k])))];
-    else { const set = [], a = []; const S = (k, x) => { set.push(k + '=?'); a.push(x) }; if ('n' in f) S('n', str(f.n, 80)); if ('c' in f) S('c', int(f.c, 0, 99)); if ('p' in f) S('p', int(f.p, 1)); if ('cost' in f) S('cost', int(f.cost)); if ('ok' in f) S('ok', f.ok ? 1 : 0); for (const k of XF) if (k in f) S(k, fx(k, f[k])); if (img) S('img', img); if ('del' in f) S('del', f.del ? 1 : 0); if (!set.length) return res;
+    if (!old) st = [bump(db), P('UPDATE seq SET code=code+1'), P(`INSERT INTO prods(id,code,n,c,p,cost,q,img,ok,del,v,ts,br,bc,sh,hx,g,ex) VALUES(?,(SELECT code FROM seq),?,?,?,?,?,?,1,0,${V},?,?,?,?,?,?,?)`, pid, str(f.n, 80), int(f.c || 0, 0, 99), int(f.p || 0), int(f.cost || 0), int(f.q || 0, 0, 99999), img || '', Date.now(), ...XF.map(k => fx(k, f[k])))];
+    else { const set = [], a = []; const S = (k, x) => { set.push(k + '=?'); a.push(x) }; if ('n' in f) S('n', str(f.n, 80)); if ('c' in f) S('c', int(f.c, 0, 99)); if ('p' in f) S('p', int(f.p || 0)); if ('cost' in f) S('cost', int(f.cost)); if ('ok' in f) S('ok', f.ok ? 1 : 0); for (const k of XF) if (k in f) S(k, fx(k, f[k])); if (img) S('img', img); if ('del' in f) S('del', f.del ? 1 : 0); if (!set.length) return res;
       st = [bump(db), P(`UPDATE prods SET ${set},v=${V} WHERE id=?`, ...a, pid)]; if (old.img && ((img && img !== old.img) || f.del)) res.drop = old.img } }
+  // منتج اتضاف اسم وباركود بس: أول سعر يتكتب من الكاشير. السعر الموجود ما بيتغيّرش من هنا
+  else if (o.k === 'price') { need(u, 'owner', 'stock', 'cashier'); st = [bump(db), P(`UPDATE prods SET p=?,v=${V} WHERE id=? AND p=0`, int(o.p, 1), okId(o.pid))] }
   else if (o.k === 'cat') { need(u, 'owner', 'stock'); const n = str(o.n, 30), get = async () => JSON.parse((await P(`SELECT x FROM meta WHERE k='cfg'`).first())?.x || '{}').cats || [], a = await get(); if (n.length < 2) throw new E('اكتب اسم القسم');
     if (a.some((x, i) => x === n && i !== o.i)) return { cats: a }; if (o.i == null && a.length >= 40) throw new E('وصلت لأقصى عدد أقسام');
     const i = o.i == null ? '#' : int(o.i, 0, a.length - 1);
