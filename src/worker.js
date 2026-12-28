@@ -39,7 +39,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY, n INTEGER, exp INTEGER)`,
   `CREATE TABLE IF NOT EXISTS use(day TEXT PRIMARY KEY, n INTEGER)`,
 ];
-const ADD = [`ALTER TABLE prods ADD COLUMN hc TEXT DEFAULT ''`, `ALTER TABLE prods ADD COLUMN z INTEGER DEFAULT 0`, `ALTER TABLE sales ADD COLUMN rt TEXT DEFAULT '[]'`, `CREATE INDEX IF NOT EXISTS orders_st ON orders(st)`, `CREATE INDEX IF NOT EXISTS prods_hc ON prods(hc)`];
+const ADD = [`ALTER TABLE prods ADD COLUMN hc TEXT DEFAULT ''`, `ALTER TABLE prods ADD COLUMN z INTEGER DEFAULT 0`, `ALTER TABLE sales ADD COLUMN rt TEXT DEFAULT '[]'`, `CREATE INDEX IF NOT EXISTS orders_st ON orders(st)`, `CREATE INDEX IF NOT EXISTS prods_hc ON prods(hc)`, `ALTER TABLE prods ADD COLUMN gx TEXT DEFAULT '[]'`];
 const build = async env => { await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q))); for (const q of ADD) await env.DB.prepare(q).run().catch(e => { if (!/duplicate column/i.test(e.message)) throw e }) };
 
 // عدّاد الطلبات اليومي: بيتجمّع في الذاكرة ويتكتب كل 25 طلب
@@ -75,7 +75,7 @@ const isGuard = e => /constraint failed: (guard|x)/i.test(e.message + (e.cause?.
 // الصف العام للعميل: من غير تكلفة ومن غير العدد الحقيقي فوق 9
 const NM = `trim(br||' '||n||' '||sh)`;
 const LIVE = `ok=1 AND del=0 AND p>0 AND (ex='' OR ex>=strftime('%Y-%m','now'))`; // المنتج المنتهي بيختفي من الموقع لوحده
-const PUB = `json_array(id,code,n,c,p,CASE WHEN ${LIVE} THEN max(0,min(q,9)) ELSE 0 END,img,br,sh,hx,g,ex)`;
+const PUB = `json_array(id,code,n,c,p,CASE WHEN ${LIVE} THEN max(0,min(q,9)) ELSE 0 END,img,br,sh,hx,g,ex,json(coalesce(gx,'[]')))`;
 async function cat(env, since) {
   const db = env.DB, q = () => db.batch([
     db.prepare(`SELECT x FROM meta WHERE k='cfg'`), db.prepare(`SELECT x FROM meta WHERE k='snapv'`),
@@ -97,17 +97,18 @@ async function order(req, env) {
   const old = await db.prepare('SELECT no,t,st FROM orders WHERE id=?').bind(id).first(); if (old) return { ok: 1, ...old };
   const name = str(b.name, 60), ph = str(b.ph, 11), ad = str(b.ad, 200), ship = b.ship ? 1 : 0;
   if (name.length < 2) throw new E('اكتب الاسم'); if (!/^01[0125]\d{8}$/.test(ph)) throw new E('رقم الموبايل 11 رقمًا ويبدأ بـ 01'); if (ship && ad.length < 5) throw new E('اكتب عنوان التوصيل');
-  const m = new Map(); for (const x of (Array.isArray(b.it) ? b.it : []).slice(0, 30)) m.set(okId(x.id), int(x.q, 1, 10) + (m.get(x.id) || 0));
+  const m = new Map(), ln = new Map(); for (const x of (Array.isArray(b.it) ? b.it : []).slice(0, 30)) { const q = int(x.q, 1, 10), im = str(x.im, 70), k = okId(x.id) + '~' + im; m.set(x.id, q + (m.get(x.id) || 0)); ln.set(k, { id: x.id, im, q: q + (ln.get(k)?.q || 0) }) }
   if (!m.size) throw new E('السلة فارغة'); if ([...m.values()].reduce((a, c) => a + c, 0) > 20) throw new E('الحد الأقصى 20 قطعة في الطلب الواحد');
   await limit(env, 'o' + (req.headers.get('cf-connecting-ip') || ''), 6, 3600);
   const opn = await db.prepare('SELECT count(*) n FROM orders WHERE ph=? AND st=0').bind(ph).first(); if (opn.n >= 2) throw new E('عندك طلبان لم يتأكدا بعد. انتظر اتصال المحل.');
-  const ids = [...m.keys()], rows = (await db.prepare(`SELECT id,code,hc,${NM} n,c,p,cost,q FROM prods WHERE ${LIVE} AND id IN (${ids.map(() => '?')})`).bind(...ids).all()).results;
+  const ids = [...m.keys()], rows = (await db.prepare(`SELECT id,code,hc,${NM} n,c,p,cost,q,img,gx FROM prods WHERE ${LIVE} AND id IN (${ids.map(() => '?')})`).bind(...ids).all()).results;
   const short = ids.filter(i => { const p = rows.find(r => r.id === i); return !p || p.q < m.get(i) });
   if (short.length) return { ok: 0, short: short.map(i => ({ id: i, q: Math.max(0, rows.find(r => r.id === i)?.q || 0) })) };
-  const it = rows.map(r => ({ id: r.id, k: r.hc || r.code, n: r.n, c: r.c, p: r.p, q: m.get(r.id) })), fee = ship ? JSON.parse((await db.prepare(`SELECT x FROM meta WHERE k='cfg'`).first())?.x || '{}').fee | 0 : 0, t = it.reduce((a, x) => a + x.p * x.q, 0) + fee, ts = Date.now();
+  // im: الصورة اللي العميلة اختارتها، عشان المحل يجهّز نفس القطعة
+  const it = [...ln.values()].map(x => { const r = rows.find(r => r.id === x.id), im = x.im && (x.im === r.img || JSON.parse(r.gx || '[]').includes(x.im)) ? x.im : ''; return { id: r.id, k: r.hc || r.code, n: r.n, c: r.c, p: r.p, q: x.q, ...(im ? { im } : {}) } }), fee = ship ? JSON.parse((await db.prepare(`SELECT x FROM meta WHERE k='cfg'`).first())?.x || '{}').fee | 0 : 0, t = it.reduce((a, x) => a + x.p * x.q, 0) + fee, ts = Date.now();
   try {
     const r = await db.batch([db.prepare('INSERT INTO ops VALUES(?)').bind(id), bump(db),
-      ...it.flatMap(x => [db.prepare(`INSERT INTO guard VALUES((SELECT q-? FROM prods WHERE id=? AND ${LIVE}))`).bind(x.q, x.id), db.prepare(`UPDATE prods SET q=q-?, v=${V} WHERE id=?`).bind(x.q, x.id)]),
+      ...ids.flatMap(i => [db.prepare(`INSERT INTO guard VALUES((SELECT q-? FROM prods WHERE id=? AND ${LIVE}))`).bind(m.get(i), i), db.prepare(`UPDATE prods SET q=q-?, v=${V} WHERE id=?`).bind(m.get(i), i)]),
       db.prepare('DELETE FROM guard'), db.prepare('UPDATE seq SET ono=ono+1 RETURNING ono'),
       db.prepare(`INSERT INTO orders VALUES(?,(SELECT ono FROM seq),?,?,?,?,?,?,?,?,0,${V})`).bind(id, ts, name, ph, ad, ship, str(b.note, 200), JSON.stringify(it), t)]);
     return { ok: 1, no: r[r.length - 2].results[0].ono, t, st: 0 };
@@ -128,6 +129,7 @@ const tally = (db, day, it, t, cost, g, k, n = k) => { const c = {}; it.forEach(
 const XF = ['br', 'bc', 'sh', 'hx', 'g', 'ex'], fx = (k, x) => { x = str(x, k === 'g' ? 60 : 40); if (k === 'hx') return /^#[0-9a-f]{6}$/i.test(x) ? x : ''; if (k === 'ex') return /^20\d\d-(0[1-9]|1[0-2])$/.test(x) ? x : ''; if (k === 'bc') return x.replace(/\D/g, ''); return x };
 // المرتجع مسموح 12 ساعة بس من وقت البيع، وفوقها 5 دقايق لفرق ساعات الأجهزة
 const RET_MS = 432e5, inTime = (o, s) => { if (tsOk(o.ts) - s.ts > RET_MS + 3e5) throw new E('فات أكتر من 12 ساعة على الفاتورة، والمرتجع اتقفل') };
+const PIC_MAX = 60;
 const need = (u, ...r) => { if (!r.includes(u.role)) throw new E('حسابك لا يسمح بهذه العملية', 403) };
 const tsOk = x => { const n = Number(x), now = Date.now(); return n > now - 90 * 864e5 && n < now + 36e5 ? Math.round(n) : now };
 async function op(env, u, o) {
@@ -153,10 +155,15 @@ async function op(env, u, o) {
     st = [bump(db), P(`INSERT INTO exp VALUES(?,?,?,?,?,?,${V})`, id, ts, day, str(o.t, 80), a, u.name), P('INSERT INTO daily VALUES(?,0,0,0,?) ON CONFLICT(day) DO UPDATE SET e=e+excluded.e', day, a)] }
   else if (o.k === 'adj') { need(u, 'owner', 'stock'); const dq = int(o.dq, -99999, 99999); st = [bump(db), P(`UPDATE prods SET q=q+?,v=${V} WHERE id=?`, dq, okId(o.pid)), P('INSERT INTO moves(pid,dq,why,u,ts) VALUES(?,?,?,?,?)', o.pid, dq, str(o.why, 60), u.name, Date.now())] }
   // الكاشير يقدر يضيف منتج جديد بس. التعديل والمسح للإدارة والمخزن
-  else if (o.k === 'prod') { need(u, 'owner', 'stock', 'cashier'); const pid = okId(o.pid), f = o.f || {}, img = f.img == null ? null : (/^\d+-[\w-]{6,60}$/.test(f.img) ? f.img : ''), old = await P('SELECT img FROM prods WHERE id=?', pid).first(); if (old) need(u, 'owner', 'stock');
+  else if (o.k === 'prod') { need(u, 'owner', 'stock', 'cashier'); const pid = okId(o.pid), f = o.f || {}, img = f.img == null ? null : (/^\d+-[\w-]{6,60}$/.test(f.img) ? f.img : ''), old = await P('SELECT img,gx FROM prods WHERE id=?', pid).first(); if (old) need(u, 'owner', 'stock');
     if (!old) st = [bump(db), P('UPDATE seq SET code=code+1'), P(`INSERT INTO prods(id,code,n,c,p,cost,q,img,ok,del,v,ts,br,bc,sh,hx,g,ex) VALUES(?,(SELECT code FROM seq),?,?,?,?,?,?,1,0,${V},?,?,?,?,?,?,?)`, pid, str(f.n, 80), int(f.c || 0, 0, 99), int(f.p || 0), int(f.cost || 0), int(f.q || 0, 0, 99999), img || '', Date.now(), ...XF.map(k => fx(k, f[k])))];
     else { const set = [], a = []; const S = (k, x) => { set.push(k + '=?'); a.push(x) }; if ('n' in f) S('n', str(f.n, 80)); if ('c' in f) S('c', int(f.c, 0, 99)); if ('p' in f) S('p', int(f.p || 0)); if ('cost' in f) S('cost', int(f.cost)); if ('ok' in f) S('ok', f.ok ? 1 : 0); for (const k of XF) if (k in f) S(k, fx(k, f[k])); if (img) S('img', img); if ('del' in f) S('del', f.del ? 1 : 0); if (!set.length) return res;
-      st = [bump(db), P(`UPDATE prods SET ${set},v=${V} WHERE id=?`, ...a, pid)]; if (old.img && ((img && img !== old.img) || f.del)) res.drop = old.img } }
+      st = [bump(db), P(`UPDATE prods SET ${set},v=${V} WHERE id=?`, ...a, pid)]; if (old.img && ((img && img !== old.img) || f.del)) res.drop = old.img; if (f.del) { set.push("gx='[]'"); st[1] = P(`UPDATE prods SET ${set},v=${V} WHERE id=?`, ...a, pid); res.many = JSON.parse(old.gx || '[]') } } }
+  // صور زيادة لنفس المنتج: كل صورة بتبان على الموقع منتج لوحده، والسعر والعدد والكود واحد
+  else if (o.k === 'pic') { need(u, 'owner', 'stock'); const pid = okId(o.pid), old = await P('SELECT img,gx FROM prods WHERE id=? AND del=0', pid).first(); if (!old) throw new E('المنتج مش موجود'); const gx = JSON.parse(old.gx || '[]');
+    if (o.rm) { const im = str(o.rm, 70); if (im === old.img) st = [bump(db), P(`UPDATE prods SET img=coalesce(json_extract(gx,'$[0]'),''),gx=json_remove(gx,'$[0]'),v=${V} WHERE id=? AND img=?`, pid, im)]; else if (gx.includes(im)) st = [bump(db), P(`UPDATE prods SET gx=(SELECT json_group_array(value) FROM json_each(prods.gx) WHERE value<>?),v=${V} WHERE id=?`, im, pid)]; else return {}; res.drop = im }
+    else { const im = o.f?.img; if (!/^\d+-[\w-]{6,60}$/.test(im || '')) throw new E('الصورة غير صالحة'); if (im === old.img || gx.includes(im)) return {}; if (gx.length >= PIC_MAX - 1) throw new E(`أقصى حاجة ${PIC_MAX} صورة للمنتج الواحد`);
+      st = [bump(db), P(`UPDATE prods SET img=CASE WHEN img='' THEN ?1 ELSE img END,gx=CASE WHEN img='' THEN gx ELSE json_insert(gx,'$[#]',?1) END,v=${V} WHERE id=?2`, im, pid)] } }
   // منتج اتضاف اسم وباركود بس: أول سعر يتكتب من الكاشير. السعر الموجود ما بيتغيّرش من هنا
   else if (o.k === 'price') { need(u, 'owner', 'stock', 'cashier'); st = [bump(db), P(`UPDATE prods SET p=?,v=${V} WHERE id=? AND p=0`, int(o.p, 1), okId(o.pid))] }
   else if (o.k === 'cat') { need(u, 'owner', 'stock'); const n = str(o.n, 30), get = async () => JSON.parse((await P(`SELECT x FROM meta WHERE k='cfg'`).first())?.x || '{}').cats || [], a = await get(); if (n.length < 2) throw new E('اكتب اسم القسم');
@@ -169,7 +176,7 @@ async function op(env, u, o) {
   else if (o.k === 'ost') { need(u, 'owner', 'cashier'); const r = await P('SELECT * FROM orders WHERE id=?', okId(o.oid)).first(); if (!r) throw new E('الطلب غير موجود'); const to = int(o.st, -1, 3), it = JSON.parse(r.it);
     if (r.st < 0 || r.st > 2 || (to !== -1 && to !== r.st + 1)) throw new E('حالة الطلب اتغيّرت من جهاز آخر');
     st = [P('INSERT INTO guard VALUES((SELECT CASE st WHEN ? THEN 1 END FROM orders WHERE id=?))', r.st, r.id), P('DELETE FROM guard')];
-    if (to === 3) st.push(...await saleStmts(db, { id: 'w-' + r.id, no: 'W-' + r.no, ts: tsOk(o.ts), it, d: 0, pay: int(o.pay || 0, 0, 3), ph: r.ph }, u, 1, false)); else st.push(bump(db));
+    if (to === 3) st.push(...await saleStmts(db, { id: 'w-' + r.id, no: 'W-' + r.no, ts: tsOk(o.ts), it: [...it.reduce((g, x) => g.set(x.id, { ...x, q: x.q + (g.get(x.id)?.q || 0) }), new Map).values()], d: 0, pay: int(o.pay || 0, 0, 3), ph: r.ph }, u, 1, false)); else st.push(bump(db));
     if (to === -1) st.push(...it.map(x => P(`UPDATE prods SET q=q+?,v=${V} WHERE id=?`, x.q, x.id)));
     st.push(P(`UPDATE orders SET st=?,v=${V} WHERE id=?`, to, r.id)) }
   else if (o.k === 'shift') { need(u, 'owner', 'cashier'); st = [P('INSERT INTO shifts VALUES(?,?,?,?,?)', id, tsOk(o.a), tsOk(o.b), JSON.stringify(o.x || {}).slice(0, 2000), u.name)] }
@@ -178,6 +185,7 @@ async function op(env, u, o) {
   if (before) st = o.k === 'sale' ? [bump(db), ...o.it.map(x => P(`UPDATE prods SET q=q-?,v=${V} WHERE id=?`, x.q, x.id))] : [];
   try { await db.batch([P('INSERT INTO ops VALUES(?)', id), ...st]) } catch (e) { if (isDup(e)) return { dup: 1 }; if (isGuard(e)) throw new E('العملية اتسجلت قبل كده من جهاز آخر'); throw e }
   if (res.drop && !(await P('SELECT 1 FROM prods WHERE img=? AND del=0 LIMIT 1', res.drop).first())) await dropImg(env, res.drop); // الصورة ممكن تكون لأكتر من درجة
+  if (res.many?.length) await dropMany(env, res.many);
   return {};
 }
 const url = x => { x = str(x, 200); return /^https:\/\//.test(x) ? x : '' };
@@ -191,10 +199,9 @@ async function sweep(env) {
   const go = await db.prepare(`INSERT INTO meta VALUES('sweep',?1) ON CONFLICT(k) DO UPDATE SET x=?1 WHERE CAST(x AS INTEGER)<?2 RETURNING x`).bind(String(now), now - 18e5).first(); if (!go) return;
   await db.batch([db.prepare(`UPDATE prods SET z=0 WHERE z>0 AND q>0`), db.prepare(`UPDATE prods SET z=? WHERE z=0 AND q<=0 AND img<>''`).bind(now)]);
   const held = (await db.prepare('SELECT it FROM orders WHERE st BETWEEN 0 AND 2').all()).results.map(x => x.it).join(' ');
-  const l = (await db.prepare(`SELECT img,group_concat(id) ids FROM prods WHERE img<>'' AND del=0 GROUP BY img HAVING max(q)<=0 AND min(z)>0 AND max(z)<? LIMIT 200`).bind(now - SOLD_MS).all()).results.filter(p => !p.ids.split(',').some(i => held.includes(i))).slice(0, 80); if (!l.length) return;
-  const by = {}; for (const p of l) { const m = p.img.match(/^(\d+)-(.+)$/); if (m && env['IMG' + m[1]]) (by[m[1]] ||= []).push(m[2]) }
-  for (const [n, ids] of Object.entries(by)) { const r = (await env['IMG' + n].prepare(`DELETE FROM pics WHERE id IN (${ids.map(() => '?')}) RETURNING z`).bind(...ids).all()).results; if (r.length) await db.prepare('UPDATE store SET bytes=bytes-?,cnt=cnt-? WHERE n=?').bind(r.reduce((a, x) => a + x.z, 0), r.length, +n).run() }
-  await db.batch([bump(db), db.prepare(`UPDATE prods SET img='',z=0,v=${V} WHERE img IN (${l.map(() => '?')})`).bind(...l.map(p => p.img))]);
+  const l = (await db.prepare(`SELECT img,group_concat(id) ids,json_group_array(json(coalesce(gx,'[]'))) gx FROM prods WHERE img<>'' AND del=0 GROUP BY img HAVING max(q)<=0 AND min(z)>0 AND max(z)<? LIMIT 200`).bind(now - SOLD_MS).all()).results.filter(p => !p.ids.split(',').some(i => held.includes(i))).slice(0, 80); if (!l.length) return;
+  await dropMany(env, l.flatMap(p => [p.img, ...JSON.parse(p.gx).flat()]));
+  await db.batch([bump(db), db.prepare(`UPDATE prods SET img='',gx='[]',z=0,v=${V} WHERE img IN (${l.map(() => '?')})`).bind(...l.map(p => p.img))]);
 }
 // تصفير الحسابات: كل اللي فيه فلوس بيتمسح، والقطع وصورها وأسعارها وأكوادها وأعدادها بتفضل
 async function wipe(env, u, b) {
@@ -214,6 +221,10 @@ async function putImg(env, req) {
   if (r.meta.changes) await env.DB.prepare('INSERT INTO store VALUES(?,?,1) ON CONFLICT(n) DO UPDATE SET bytes=bytes+excluded.bytes,cnt=cnt+1').bind(i + 1, z).run();
   return { img: `${i + 1}-${b.id}` };
 }
+async function dropMany(env, imgs) {
+  const by = {}; for (const x of imgs) { const m = x.match(/^(\d+)-(.+)$/); if (m && env['IMG' + m[1]]) (by[m[1]] ||= []).push(m[2]) }
+  for (const [n, all] of Object.entries(by)) for (let i = 0; i < all.length; i += 90) { const ids = all.slice(i, i + 90), r = (await env['IMG' + n].prepare(`DELETE FROM pics WHERE id IN (${ids.map(() => '?')}) RETURNING z`).bind(...ids).all()).results; if (r.length) await env.DB.prepare('UPDATE store SET bytes=bytes-?,cnt=cnt-? WHERE n=?').bind(r.reduce((a, x) => a + x.z, 0), r.length, +n).run() }
+}
 async function dropImg(env, img) { const [, n, id] = img.match(/^(\d+)-(.+)$/) || [], d = env['IMG' + n]; if (!d) return; const r = await d.prepare('DELETE FROM pics WHERE id=? RETURNING z').bind(id).first(); if (r) await env.DB.prepare('UPDATE store SET bytes=bytes-?,cnt=cnt-1 WHERE n=?').bind(r.z, +n).run() }
 async function getImg(env, path) {
   const m = path.match(/^\/i\/(\d+)-([\w-]{6,60})\.(s|l)$/), d = m && env['IMG' + m[1]]; if (!d) return new Response('', { status: 404, headers: H });
@@ -223,7 +234,7 @@ async function getImg(env, path) {
 
 async function sync(env, u, v) {
   const db = env.DB, L = 1000, own = u.role !== 'cashier', y = dayOf(Date.now() - 864e5), money = u.role !== 'stock';
-  const r = await db.batch([db.prepare('SELECT v FROM seq'), db.prepare(`SELECT id,code,n,c,p,${own ? 'cost' : '0'} cost,q,img,ok,del,v,br,bc,sh,hx,g,ex,hc FROM prods WHERE v>? ORDER BY v LIMIT ${L}`).bind(v), db.prepare(`SELECT (SELECT x FROM meta WHERE k='cfg') x,(SELECT x FROM meta WHERE k='ep') ep`),
+  const r = await db.batch([db.prepare('SELECT v FROM seq'), db.prepare(`SELECT id,code,n,c,p,${own ? 'cost' : '0'} cost,q,img,ok,del,v,br,bc,sh,hx,g,ex,hc,gx FROM prods WHERE v>? ORDER BY v LIMIT ${L}`).bind(v), db.prepare(`SELECT (SELECT x FROM meta WHERE k='cfg') x,(SELECT x FROM meta WHERE k='ep') ep`),
     ...(money ? [db.prepare(`SELECT * FROM orders WHERE v>? AND (st BETWEEN 0 AND 2 OR ts>?)`).bind(v, Date.now() - 7 * 864e5), db.prepare('SELECT id,no,ts,it,t,d,pay,src,ph,u,void,v,rt FROM sales WHERE v>? AND ts>?').bind(v, Date.now() - 3 * 864e5), db.prepare('SELECT * FROM exp WHERE v>? AND ts>?').bind(v, Date.now() - 3 * 864e5)] : [])]);
   let p = r[1].results, to = r[0].results[0].v, more = false;
   if (p.length === L) { const last = p[L - 1].v, cut = p.filter(x => x.v < last); if (cut.length) p = cut; more = true; to = p[p.length - 1].v }

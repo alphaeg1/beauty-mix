@@ -12,7 +12,7 @@ const cd=p=>p.hc||p.code;
 const PAY=['كاش','فيزا','إنستاباي','اتصالات كاش'],ST=['جديد','يُجهَّز','خرج للتوصيل','تم التسليم'],stName=o=>o.st<0?'ملغي':o.st===2&&!o.ship?'جاهز للاستلام':ST[o.st];
 const ls={get:(k,d=null)=>{try{return JSON.parse(localStorage.getItem('bm-'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('bm-'+k,JSON.stringify(v))}catch{}},del:k=>{try{localStorage.removeItem('bm-'+k)}catch{}}};
 const nm=p=>[p.br,p.n,p.sh].filter(Boolean).join(' ')||CATS[p.c]||'منتج',ym=()=>new Date().toLocaleDateString('en-CA').slice(0,7),expd=p=>!!p.ex&&p.ex<ym(),soon=p=>{if(!p.ex)return false;const d=new Date();d.setMonth(d.getMonth()+3,1);return p.ex<=d.toLocaleDateString('en-CA').slice(0,7)};
-const VER=35,verS=(VER/10).toFixed(1); // رقم النسخة: زوّده مع كل تحديث
+const VER=36,verS=(VER/10).toFixed(1); // رقم النسخة: زوّده مع كل تحديث
 const DESK=window.bmDesk||null;
 const API=()=>ls.get('api')||(window.BM||{}).api||(location.hostname.endsWith('.workers.dev')?location.origin:'');
 const pic=(p,z='s')=>p.img&&p.img[0]!=='@'?`<img src="${DEMO?demoImg(p.img):`${API()}/i/${esc(p.img)}.${z}`}" alt="" loading="lazy" decoding="async">`:p.blob?`<img src="${p.blob}" alt="">`:'';
@@ -41,8 +41,10 @@ function calc(){pend=new Map;const S=new Map,cur=i=>S.get(i)||D.s.get(i)||D.q.fi
 const qty=p=>p.q+(pend.get(p.id)||0);
 // منتج لسه من غير سعر: ما بيظهرش للزباين لحد ما يتسعّر
 const prT=p=>p.p>0?egp(p.p):'<span class="neg">من غير سعر</span>';
-const products=()=>{const m=new Map(D.p);for(const{o,blob}of D.q)if(o.k==='prod'){const b=m.get(o.pid)||{id:o.pid,code:'—',n:'',c:0,p:0,cost:0,q:0,img:'',ok:1,del:0,v:9e15,br:'',bc:'',sh:'',hx:'',g:'',ex:'',hc:''};m.set(o.pid,{...b,...o.f,...(blob?{img:'',blob}:o.f.img?.[0]==='@'?{blob:D.q.find(x=>'@'+x.o.id===o.f.img)?.blob}:{})})}for(const{o}of D.q)if(o.k==='codes'&&m.has(o.pid))m.set(o.pid,{...m.get(o.pid),bc:o.bc,hc:o.hc});for(const{o}of D.q)if(o.k==='price'&&m.get(o.pid)?.p===0)m.set(o.pid,{...m.get(o.pid),p:o.p});return[...m.values()].filter(p=>!p.del).sort((a,b)=>b.v-a.v||b.code-a.code)};
-const prod=i=>{const p=D.p.get(i);if(p&&!D.q.some(x=>x.o.pid===i&&(x.o.k==='prod'||x.o.k==='codes'||x.o.k==='price')))return p;return products().find(p=>p.id===i)};
+// كل صور المنتج: الأساسية، والزيادة، واللي لسه بتترفع
+const gxOf=p=>{try{return JSON.parse(p.gx||'[]')}catch{return[]}},pics=p=>[...(p.img||p.blob?[{img:p.img,blob:p.blob}]:[]),...gxOf(p).map(img=>({img})),...(p.px||[])];
+const products=()=>{const m=new Map(D.p);for(const{o,blob}of D.q)if(o.k==='prod'){const b=m.get(o.pid)||{id:o.pid,code:'—',n:'',c:0,p:0,cost:0,q:0,img:'',ok:1,del:0,v:9e15,br:'',bc:'',sh:'',hx:'',g:'',ex:'',hc:''};m.set(o.pid,{...b,...o.f,...(blob?{img:'',blob}:o.f.img?.[0]==='@'?{blob:D.q.find(x=>'@'+x.o.id===o.f.img)?.blob}:{})})}for(const{o}of D.q)if(o.k==='codes'&&m.has(o.pid))m.set(o.pid,{...m.get(o.pid),bc:o.bc,hc:o.hc});for(const{o}of D.q)if(o.k==='price'&&m.get(o.pid)?.p===0)m.set(o.pid,{...m.get(o.pid),p:o.p});for(const{o,blob}of D.q)if(o.k==='pic'&&m.has(o.pid)){const b=m.get(o.pid),g=gxOf(b);if(o.rm)m.set(o.pid,o.rm===b.img?{...b,img:g[0]||'',gx:JSON.stringify(g.slice(1))}:{...b,gx:JSON.stringify(g.filter(x=>x!==o.rm))});else if(blob&&!(o.f.img&&(o.f.img===b.img||g.includes(o.f.img))))m.set(o.pid,!b.img&&!b.blob?{...b,blob}:{...b,px:[...(b.px||[]),{blob}]})}return[...m.values()].filter(p=>!p.del).sort((a,b)=>b.v-a.v||b.code-a.code)};
+const prod=i=>{const p=D.p.get(i);if(p&&!D.q.some(x=>x.o.pid===i&&(x.o.k==='prod'||x.o.k==='codes'||x.o.k==='price'||x.o.k==='pic')))return p;return products().find(p=>p.id===i)};
 const sales=()=>{const V=D.q.filter(x=>x.o.k==='void'||x.o.k==='ret').map(x=>x.o),l=[...D.s.values()];for(const{o}of D.q)if(o.k==='sale'&&!D.s.has(o.id))l.push({...o,t:o.t,u:D.me?.name,src:0,void:0,wait:1});return l.map(s=>V.reduce((s,o)=>o.sale!==s.id?s:o.k==='void'?applyVoid(s,o.ts):applyRet(s,o.r,o.ts),s)).sort((a,b)=>b.ts-a.ts)};
 const exps=()=>[...D.e.values(),...D.q.filter(x=>x.o.k==='exp'&&!D.e.has(x.o.id)).map(x=>({...x.o,wait:1}))].sort((a,b)=>b.ts-a.ts);
 const orders=()=>{const st=new Map(D.q.filter(x=>x.o.k==='ost').map(x=>[x.o.oid,x.o.st]));return[...D.o.values()].map(o=>st.has(o.id)?{...o,st:st.get(o.id)}:o).sort((a,b)=>b.ts-a.ts)};
