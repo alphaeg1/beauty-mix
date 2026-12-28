@@ -1,5 +1,5 @@
 {
-"v": 36,
+"v": 37,
 "shell": 2,
 "setup": {
 "shell": 4,
@@ -8,9 +8,9 @@
 "size": 97614422
 },
 "files": {
-"base.css": "7fdcf7baa7ca06b37d868376a2fed2e9a49436d7788e58b80cf87601018212f7",
+"base.css": "33fd7722345640a89b86ad9740d76c88b0b690ac22787ff7bca17e4350ca7d60",
 "config.js": "c0870dfc066d1a4d0e43cdabe29afdf9d81026e715a8369580e587d580b9c7a2",
-"core.js": "df4b5821cb824d3ee63a178b7ef086fd826f901e9977ef404dc17d9d70c61d88",
+"core.js": "0d53274b74cae5460777d929c73dbe72a4eb9c6968189afbed7475c27c94429a",
 "demo.js": "634c085efe6c4bb00b281d37df9132f345cacc97ad8e68b0d7965e165ffba57a",
 "fonts/rubik-ar.woff2": "f5052e4870bf211fc22df5b85e791a292a77b9baef8cef1dc5a8e62a783ea1e0",
 "fonts/rubik-la.woff2": "691cd1d9b4c0cdf31a1dcf04259c86f92c85e69f6622abab7964d81e36890691",
@@ -22,7 +22,7 @@
 "pos/app.webmanifest": "9bf5faaa12cc84272d75702391c26ffaf4139e7e9b73a43a1d35ab9e2446b9b2",
 "pos/index.html": "e1363c146a064607f1fac3a19a4589f6c3c96aa132703d338d580caa4fd5dbd1",
 "pos/pos.css": "7360e355971f8d06c018f699039ab71ef459f9f303304aa8dc543bf2684eb8e4",
-"pos/pos.js": "07cc688af9d192a7116b1caab410e3b696e0aa78ad43222e040e8b65e36d1e67",
+"pos/pos.js": "50823d96a2fcde319e58fee5c71e7a32e9fadba477abc694466ce8a1879555f4",
 "print.js": "36cd8dafd061fede6f3a39a772a1a862da597bebd6e03a61495e6f8be9432deb"
 }
 }

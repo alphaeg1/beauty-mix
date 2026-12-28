@@ -21,3 +21,5 @@ input,select{width:100%;height:50px;font-size:16px;border:1.5px solid var(--ln);
 .alert{background:#fff2cf;padding:11px 18px;font-size:14px}.alert.red{background:#b3132c;color:#fff}#print{display:none}@media print{body>*:not(#print){display:none!important}#print{display:block}@page{margin:0}}
 @media(min-width:800px){.pn{inset:5% 0 auto;border-radius:28px}}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .hd .logo,.ah .logo,.oh .logo{text-align:right}
+
+.ofp{color:var(--pd);font-weight:700}s.mu{text-decoration-thickness:1.5px}.ofb{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:2px solid var(--ln);border-radius:20px;padding:16px 18px;margin:14px 0 24px}.ofb>div{flex:1 1 220px}.ofb b{font-size:21px}.ofb p{margin:4px 0 0}.ofb select{width:auto;flex:1 1 130px}.ofb .btn{flex:1 1 130px}.ofb.on{background:var(--p1);border-color:var(--pd)}.ofr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1.5px solid var(--ln)}.ofr>div{flex:1;min-width:0}.ofr button{flex:none;min-height:44px;padding:0 10px;font-weight:600;color:var(--pd)}.ofr button.neg{color:var(--rd)}
