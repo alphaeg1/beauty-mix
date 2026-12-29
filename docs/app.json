@@ -1,5 +1,5 @@
 {
-"v": 40,
+"v": 41,
 "shell": 2,
 "setup": {
 "shell": 4,
@@ -10,7 +10,7 @@
 "files": {
 "base.css": "33fd7722345640a89b86ad9740d76c88b0b690ac22787ff7bca17e4350ca7d60",
 "config.js": "c0870dfc066d1a4d0e43cdabe29afdf9d81026e715a8369580e587d580b9c7a2",
-"core.js": "4ce5ef4b1d9c543559e4435af67decf11ba488af4807bd15bab0a875346f8916",
+"core.js": "3f3f76fd812318681088ddac17adeca1a9a798fc7547597fa7ec8e04d5905c55",
 "demo.js": "634c085efe6c4bb00b281d37df9132f345cacc97ad8e68b0d7965e165ffba57a",
 "fonts/rubik-ar.woff2": "f5052e4870bf211fc22df5b85e791a292a77b9baef8cef1dc5a8e62a783ea1e0",
 "fonts/rubik-la.woff2": "691cd1d9b4c0cdf31a1dcf04259c86f92c85e69f6622abab7964d81e36890691",
@@ -23,6 +23,6 @@
 "pos/index.html": "e1363c146a064607f1fac3a19a4589f6c3c96aa132703d338d580caa4fd5dbd1",
 "pos/pos.css": "7360e355971f8d06c018f699039ab71ef459f9f303304aa8dc543bf2684eb8e4",
 "pos/pos.js": "29270fa0db945adeedc3d195854463f5e14aca4a1f035ecdc86d86ae0b0e26dd",
-"print.js": "12de4c4344057c402c13c170753cb86fdc6895b94587fe5975562f021d40e661"
+"print.js": "60bc638fe8ff3e80da325dd36d0db23148610e7068c8a66acc5f79219397931f"
 }
 }
