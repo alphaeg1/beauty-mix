@@ -11,3 +11,5 @@ footer{background:var(--ink);color:#f3d9e3;padding:36px 18px calc(36px + env(saf
 
 /* منتج لسه من غير صورة */
 .im:empty,.bigim:empty{display:grid;place-items:center}.im:empty::after,.bigim:empty::after{content:'Mix Beauty';color:var(--pd);opacity:.55;font-weight:700;font-size:14px;text-align:center}.bigim:empty{min-height:180px;background:var(--p1);border-radius:20px}.bigim:empty::after{font-size:24px}
+
+footer .soc{display:flex;flex-wrap:wrap;gap:12px;margin:2px 0 20px}footer .soc a{width:54px;height:54px;min-height:0;margin:0;display:grid;place-items:center;border-radius:50%;background:var(--pd);color:#fff;text-decoration:none}footer .soc a:hover{background:#fff;color:#c2185f}footer .soc svg{width:25px;height:25px;fill:currentColor;stroke:none}
