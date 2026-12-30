@@ -1,5 +1,5 @@
 {
-"v": 42,
+"v": 43,
 "shell": 2,
 "setup": {
 "shell": 4,
@@ -8,9 +8,9 @@
 "size": 97614422
 },
 "files": {
-"base.css": "33fd7722345640a89b86ad9740d76c88b0b690ac22787ff7bca17e4350ca7d60",
+"base.css": "3d4d1fd85c503c84b5ec821c941717941e22423470273a07c249620942fbff3e",
 "config.js": "c0870dfc066d1a4d0e43cdabe29afdf9d81026e715a8369580e587d580b9c7a2",
-"core.js": "e78eb27a84c4d3e63f412fe6cb22af0fd879884646b873104ec451659ce820b2",
+"core.js": "73313cf430a44e614b2d620f999cc3bda01c4a60c8d0c1a2774207d75bc01fd8",
 "demo.js": "634c085efe6c4bb00b281d37df9132f345cacc97ad8e68b0d7965e165ffba57a",
 "fonts/rubik-ar.woff2": "f5052e4870bf211fc22df5b85e791a292a77b9baef8cef1dc5a8e62a783ea1e0",
 "fonts/rubik-la.woff2": "691cd1d9b4c0cdf31a1dcf04259c86f92c85e69f6622abab7964d81e36890691",
