@@ -198,17 +198,7 @@ const url = x => { x = str(x, 200); return /^https:\/\//.test(x) ? x : '' };
 
 const shards = env => { const a = []; for (let i = 1; env['IMG' + i]; i++) a.push(env['IMG' + i]); return a };
 const picReady = new Set();
-// المنتج اللي يفضل خلصان 24 ساعة صورته بتتمسح عشان المساحة، وبياناته بتفضل. لو الصورة لكذا درجة، لازم كلهم يخلصوا
-const SOLD_MS = 864e5; let swept = 0;
-async function sweep(env) {
-  const db = env.DB, now = Date.now(); if (now - swept < 6e5) return; swept = now;
-  const go = await db.prepare(`INSERT INTO meta VALUES('sweep',?1) ON CONFLICT(k) DO UPDATE SET x=?1 WHERE CAST(x AS INTEGER)<?2 RETURNING x`).bind(String(now), now - 18e5).first(); if (!go) return;
-  await db.batch([db.prepare(`UPDATE prods SET z=0 WHERE z>0 AND q>0`), db.prepare(`UPDATE prods SET z=? WHERE z=0 AND q<=0 AND img<>''`).bind(now)]);
-  const held = (await db.prepare('SELECT it FROM orders WHERE st BETWEEN 0 AND 2').all()).results.map(x => x.it).join(' ');
-  const l = (await db.prepare(`SELECT img,group_concat(id) ids,json_group_array(json(coalesce(gx,'[]'))) gx FROM prods WHERE img<>'' AND del=0 GROUP BY img HAVING max(q)<=0 AND min(z)>0 AND max(z)<? LIMIT 200`).bind(now - SOLD_MS).all()).results.filter(p => !p.ids.split(',').some(i => held.includes(i))).slice(0, 80); if (!l.length) return;
-  await dropMany(env, l.flatMap(p => [p.img, ...JSON.parse(p.gx).flat()]));
-  await db.batch([bump(db), db.prepare(`UPDATE prods SET img='',gx='[]',z=0,v=${V} WHERE img IN (${l.map(() => '?')})`).bind(...l.map(p => p.img))]);
-}
+// مفيش أي مسح تلقائي لصور أو منتجات، بطلب صاحب المحل. المسح بإيد حد من جوه السيستم وبس. ممنوع ترجّعه
 // تصفير الحسابات: كل اللي فيه فلوس بيتمسح، والقطع وصورها وأسعارها وأكوادها وأعدادها بتفضل
 async function wipe(env, u, b) {
   const db = env.DB; await limit(env, 'w' + u.u, 6, 900); const r = await db.prepare('SELECT * FROM users WHERE u=?').bind(u.u).first(); if (await sha(r.salt + okKey(b.key)) !== r.hash) throw new E('كلمة السر غير صحيحة');
@@ -275,7 +265,7 @@ export default { async fetch(req, env, ctx) {
   let body; if (req.method === 'POST') body = await req.text();
   for (let n = 0; ; n++) try {
     if (isImg) { const r = await getImg(env, p); count(env, ctx); return r }
-    const r = json(await api(new Request(req.url, { method: req.method, headers: req.headers, body }), env, url)); count(env, ctx); if (p === '/api/sync') ctx.waitUntil(sweep(env).catch(e => /no such (table|column)/i.test(e.message) ? (swept = 0, build(env)) : console.error('sweep ' + e.message))); return r;
+    const r = json(await api(new Request(req.url, { method: req.method, headers: req.headers, body }), env, url)); count(env, ctx); return r;
   } catch (e) {
     if (e instanceof E) return json({ err: e.message }, e.s);
     const m = String(e?.message || e) + ' ' + String(e?.cause?.message || ''); console.error('خطأ: ' + p + ' ' + m);
